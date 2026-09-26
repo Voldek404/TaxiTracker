@@ -1,9 +1,8 @@
 from time import perf_counter
-from asgiref.sync import sync_to_async
-from django.db.models import Max
-from django.http import JsonResponse
+
 
 from django.contrib.auth.forms import AuthenticationForm
+from rest_framework.exceptions import ValidationError
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.urls import reverse
@@ -16,8 +15,7 @@ from rest_framework.views import APIView
 from django.views.generic import TemplateView
 from geopy.distance import geodesic
 from django.db.models import Max
-from django.db import connection, reset_queries
-import time
+
 import gpxpy
 import csv
 from django.core.cache import cache
@@ -139,6 +137,7 @@ from telegram_bot.models import TelegramProfile
 
 from opentelemetry import trace
 from django.http import JsonResponse
+from django.db import transaction
 
 
 class MyPagination(PageNumberPagination):
@@ -290,13 +289,14 @@ class ManagerVehicleCreateView(CreateView):
     def form_valid(self, form):
         manager = self.request.user.managers
 
-        # form.instance.enterprise = manager.enterprises.first()
         print("ENTERPRISE:", form.instance.enterprise)
 
-        # Сначала сохраняем автомобиль
-        response = super().form_valid(form)
+        # Критическая операция: автомобиль должен быть сохранён в БД.
+        with transaction.atomic():
+            response = super().form_valid(form)
 
-        # После сохранения отправляем уведомление
+        # Telegram — некритичная внешняя операция.
+        # Ошибка или недоступность Telegram не влияет на создание автомобиля.
         try:
             from telegram_bot.models import TelegramProfile
 
@@ -671,14 +671,42 @@ class VehicleTrackAPIView(generics.ListAPIView):
 
         return f"track:{user.id}:{vehicle_id}:{start}:{end}:{output_type}"
 
+    def parse_vehicle_id(self):
+        raw = self.request.query_params.get("vehicle_id")
+
+        if not raw:
+            raise ValidationError(
+                {"vehicle_id": "This parameter is required."}
+            )
+
+        try:
+            vehicle_id = int(raw)
+        except (TypeError, ValueError):
+            raise ValidationError(
+                {"vehicle_id": "Must be an integer."}
+            )
+
+        if vehicle_id <= 0:
+            raise ValidationError(
+                {"vehicle_id": "Must be a positive integer."}
+            )
+
+        return vehicle_id
+
     def get_queryset(self):
         user = self.request.user
 
         manager = user.managers
-        qs = VehicleTrackPoint.objects.filter(
-            vehicle__enterprise__in=manager.enterprises.all()
+
+        vehicle_id = self.parse_vehicle_id()
+        qs = VehicleTrackPoint.objects.select_related(
+            "vehicle__enterprise"
+        ).filter(
+            vehicle__enterprise__in=manager.enterprises.all(),
+            vehicle_id=vehicle_id,
         )
-        vehicle_id = self.request.query_params.get("vehicle_id")
+        if not vehicle_id:
+            raise ValidationError({"vehicle_id": "This parameter is required."})
         if vehicle_id:
             qs = qs.filter(vehicle_id=vehicle_id)
 
@@ -703,6 +731,7 @@ class VehicleTrackAPIView(generics.ListAPIView):
             return VehicleTrackPointSerializer
 
     def list(self, request, *args, **kwargs):
+        self.parse_vehicle_id()
         cache_key = self.get_cache_key(request)
 
         cached = cache.get(cache_key)

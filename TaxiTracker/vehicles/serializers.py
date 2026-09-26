@@ -52,6 +52,20 @@ class VehiclesSerializer(serializers.ModelSerializer):
             "car_purchase_time",
         ]
 
+    def validate_odometer(self, value):
+        if value < 0:
+            raise serializers.ValidationError(
+                "Odometer cannot be negative."
+            )
+        return value
+
+    def validate_price(self, value):
+        if value < 0:
+            raise serializers.ValidationError(
+                "Price cannot be negative."
+            )
+        return value
+
     def get_car_purchase_time(self, obj):
         if not obj.car_purchase_time:
             return None
@@ -155,7 +169,7 @@ class VehicleTrackPointSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = VehicleTrackPoint
-        fields = ["trip", "point", "timestamp"]
+        fields = ["point", "timestamp"] #deleted trip field
 
     def get_timestamp(self, obj):
         utc_time = obj.timestamp
@@ -199,7 +213,7 @@ class VehicleTrackPointGeoSerializer(serializers.Serializer):
             },
             "properties": {
                 "timestamp": timestamp_formatted,
-                "trip_id": instance.trip_id,
+                "trip_id": trip_id,
             },
         }
 
