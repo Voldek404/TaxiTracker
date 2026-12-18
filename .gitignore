@@ -11,6 +11,8 @@
 # Virtualenv
 venv/
 .env
+*.env
+!.env.example
 
 # Django
 *.sqlite3
@@ -18,10 +20,26 @@ venv/
 *.pot
 *.pyc
 db.sqlite3
+__pycache__/
+.coverage
+htmlcov/
 
 # Игнорируем конфигурационные файлы IDE
 .idea/
 /.vscode/
+.gitignore.save
+
+# Local test and browser artifacts
+cypress/downloads/
+node_modules/
+media/
+
+# Local data exports and credentials
+cookies.txt
+db.json
+dump.json
+diplom
+diplom.pub
 
 # Игнорируем системные файлы macOS
 .DS_Store

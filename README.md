@@ -30,6 +30,12 @@ The project was designed with a strong focus on **modular architecture, separati
 
 **Repository:** https://github.com/Voldek404/TaxiTracker
 
+## Repository map
+
+- [OpenAPI schema](TaxiTracker/docs/openapi.yaml) - documented REST endpoints
+- [Vehicle import service](TaxiTracker/vehicles/services/vehicle_importer.py) - fleet data import
+- [API tests](TaxiTracker/vehicles/tests_api.py) - request and permission coverage
+
 
 ## Table of Contents
 
@@ -38,13 +44,10 @@ The project was designed with a strong focus on **modular architecture, separati
   - [Vehicle and Trip Tracking](#vehicle-and-trip-tracking)
   - [REST API](#rest-api)
   - [Telegram Bot](#telegram-bot)
-- [Product Preview](#product-preview)
 - [Architecture](#architecture)
-  - [Onion Architecture](#onion-architecture)
   - [Microservices](#microservices)
     - [Notification Service](#notification-service)
     - [Track Generator Service](#track-generator-service)
-  - [Data Flow](#data-flow)
 - [Technology Stack](#technology-stack)
   - [Backend](#backend)
   - [Caching and Performance](#caching-and-performance)
@@ -60,7 +63,6 @@ The project was designed with a strong focus on **modular architecture, separati
 - [Local Development](#local-development)
 - [Engineering Highlights](#engineering-highlights)
 - [Project Status](#project-status)
-- [Repository](#repository)
 
 ---
 
@@ -372,6 +374,7 @@ The project includes scripts for automated deployment and updates.
 ### Initial deployment
 
 ```bash
+cd TaxiTracker
 ./deploy.sh
 ```
 
@@ -382,7 +385,8 @@ https://github.com/Voldek404/TaxiTracker/blob/main/TaxiTracker/deploy.sh
 ### Updating an existing deployment
 
 ```bash
-./deploy_update.sh
+cd TaxiTracker
+bash deploy_update.sh
 ```
 
 Update script:
@@ -399,12 +403,27 @@ Clone the repository:
 git clone https://github.com/Voldek404/TaxiTracker.git
 cd TaxiTracker
 
+cd TaxiTracker
+
 cp .env.example .env
 
 docker compose up --build
 ```
 
-Install the required dependencies and configure the environment variables according to the project configuration.
+The Compose file starts PostGIS, Kafka and the Django web container.
+Redis, monitoring and optional supporting services are not required for this first local start.
+
+To run Django commands locally, use the application directory:
+
+```bash
+cd TaxiTracker
+python manage.py test
+```
+
+The web application is available at http://127.0.0.1:8000/ after the containers finish starting.
+
+The demo data and credentials are intentionally not committed.
+Create a local `.env` from `.env.example` and add a local superuser if the UI requires authentication.
 
 The project can then be started locally using the provided deployment/development configuration.
 
@@ -437,6 +456,14 @@ The project demonstrates practical implementation of several backend engineering
 - GPX track processing
 
 ---
+
+## Repository
+
+The repository is structured as follows:
+
+- `TaxiTracker/` - Django application, Compose configuration and deployment scripts
+- `docs/` - architecture and API documentation
+- `cypress/` - end-to-end test configuration
 
 ## Project Status
 
